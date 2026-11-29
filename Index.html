@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dandelions Time Clock</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#a8812f">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="DG Time Clock">
+<style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#fff8ef;color:#5a4220;text-align:center}img{width:120px;height:120px}</style>
+</head><body><div><img src="icon-192.png" alt=""><p id="m">Loading Dandelions Time Clock…</p></div>
+<script>
+var API='https://script.google.com/macros/s/AKfycbymk5SVGx_7lthOnFsmhyfdXxzcSsZrX1Xc3vqf8aw-4Wx_P4ME5DC7ybSzCZs2YGko/exec';
+(function(){
+  try{
+    var st=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+    if(st&&!location.search&&!sessionStorage.getItem('dg_l')){sessionStorage.setItem('dg_l','1');var k=localStorage.getItem('dg_kiosk');if(k){location.replace(location.pathname+'?mode=kiosk&d='+encodeURIComponent(k));return;}}
+    sessionStorage.setItem('dg_l','1');
+  }catch(e){}
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
+  function show(h){
+    var inj='<script>window.__GH={api:'+JSON.stringify(API)+',gurl:'+JSON.stringify(API)+'}<\/script><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#a8812f"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="viewport" content="width=device-width, initial-scale=1">';
+    h=h.replace(/<head>/i,'<head>'+inj);document.open();document.write(h);document.close();
+  }
+  function offline(){var h=null;try{h=localStorage.getItem('dg_app');}catch(e){}if(h)show(h);else document.getElementById('m').textContent='No internet. Please connect and try again.';}
+  var ctl=window.AbortController?new AbortController():null,t=setTimeout(function(){ctl&&ctl.abort();},20000);
+  fetch(API+'?raw=1',ctl?{signal:ctl.signal}:{}).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(h){clearTimeout(t);if(!/<head>/i.test(h)||!/__GH/.test(h))throw 0;try{localStorage.setItem('dg_app',h);}catch(e){}show(h);}).catch(offline);
+})();
+</script></body></html>
