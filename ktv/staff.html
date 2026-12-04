@@ -112,7 +112,7 @@ video.scan{width:100%;max-height:60vh;border-radius:14px;background:#000}
     if (Q.get('r')) { var r = Q.get('r'), t = Q.get('t'); history.replaceState(null, '', location.pathname); Q = new URLSearchParams(); t ? doScan(r, t) : openB(r); }
   }
   function tabs() {
-    var t = [['today', 'Today'], ['cal', 'Calendar'], ['search', 'Search']];
+    var t = [['today', 'Today'], ['cal', 'Calendar'], ['search', 'Search'], ['menu', 'Menu']];
     if (S.mgr) t.push(['appr', 'Approvals'], ['closed', 'Closed dates']);
     $('#tabs').innerHTML = t.map(function (x) { return '<button data-v="' + x[0] + '" aria-current="' + (VIEW === x[0]) + '">' + x[1] + (x[0] === 'appr' && DATA.pending.length ? '<span class="n">' + DATA.pending.length + '</span>' : '') + '</button>'; }).join('');
   }
@@ -129,6 +129,7 @@ video.scan{width:100%;max-height:60vh;border-radius:14px;background:#000}
     var main = $('#main'); if (!main) return;
     if (VIEW === 'search') { vSearch(); return; }
     if (VIEW === 'closed') { vClosed(); return; }
+    if (VIEW === 'menu') { vMenu(); return; }
     var r = range();
     if (!DATA.k || DATA.k !== r.join()) main.innerHTML = '<div class="card"><span class="spin"></span> Loading…</div>';
     api('ktvList', r[0], r[1]).then(function (d) { DATA = d; DATA.k = r.join(); tabs(); render(); if (manual) toast('Updated'); })
@@ -138,7 +139,8 @@ video.scan{width:100%;max-height:60vh;border-radius:14px;background:#000}
   function bkBtn(b, showDate) {
     var r = roomOf(b.room), end = b.status === 'In session' && b.sessEnd ? b.sessEnd : b.endMs;
     return '<button class="bk" style="--rc:' + rc(b.room) + '" data-open="' + esc(b.resNo) + '"><span class="t">' + fTime(b.status === 'In session' && b.sessStart ? b.sessStart : b.startMs) + '<small>to ' + fTime(end) + '</small>' + (showDate ? '<small>' + esc(fDayS(b.date)) + '</small>' : '') + '</span>' +
-      '<span class="m"><b>' + esc(b.name) + '</b> · ' + b.pax + ' pax<br><span class="s">' + esc(r.name + ' · ' + r.type) + ' · ' + (b.rate === 'Package' ? 'Package ' + b.hours + 'h' : b.hours + 'h hourly') + (b.occasion ? ' · 🎉 ' + esc(b.occasion) : '') + '</span></span>' +
+      '<span class="m"><b>' + esc(b.name) + '</b> · ' + b.pax + ' pax<br><span class="s">' + esc(r.name + ' · ' + r.type) + ' · ' + (b.rate === 'Package' ? 'Package ' + b.hours + 'h' : b.hours + 'h hourly') + (b.occasion ? ' · 🎉 ' + esc(b.occasion) : '') +
+      (b.preorder && b.preorder.length ? ' · 🍽 ' + peso(b.preorderTotal) : '') + (b.preorderFlag ? ' · <b style="color:var(--yellow)">⚠️ item sold out</b>' : '') + '</span></span>' +
       '<span>' + chip(b.status) + '<br><small class="hint">' + esc(b.resNo) + '</small></span></button>';
   }
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-open]'); if (b) openB(b.dataset.open); });
@@ -235,6 +237,50 @@ video.scan{width:100%;max-height:60vh;border-radius:14px;background:#000}
     $('#main').onclick = function (e) { var b = e.target.closest('[data-rm]'); if (b && confirm('Open ' + fDay(b.dataset.rm) + ' for online booking again?')) api('ktvClosedSave', b.dataset.rm, '', true).then(function (l) { CFG.closedList = l; toast('Date opened'); vClosed(); }).catch(function (x) { alert(x.message); }); };
   }
 
+  /* ---------- menu & stock ---------- */
+  var MN = null;
+  function vMenu() {
+    var main = $('#main'); if (!MN) main.innerHTML = '<div class="card"><span class="spin"></span> Loading menu…</div>';
+    api('ktvMenuList').then(function (m) { MN = m; drawMenuStaff(); }).catch(function (e) { main.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
+  }
+  function drawMenuStaff() {
+    var m = MN, h = '<div class="calnav"><h2>Menu &amp; stock</h2>' + (m.canEdit ? '<button class="btn g" data-madd>➕ Add item</button>' : '') + '</div>';
+    h += '<div class="' + (m.on ? 'ok' : 'warn') + '">Online pre-ordering is <b>' + (m.on ? 'ON' : 'OFF') + '</b>. ' + (m.on ? 'Customers see this menu on the booking page. Sold-out items can\'t be ordered.' : 'Customers see “Menu coming soon”. A manager turns it on in the Settings tab (KTV_MENU_ONLINE = yes) once the menu is complete.') + '</div>';
+    if (!m.canStock) h += '<p class="hint">You can view the menu. Only the cashier and kitchen staff on the list can mark items sold out.</p>';
+    if (!m.items.length) h += '<div class="card"><p class="empty">No menu items yet. The menu will be added once Jomu sends it.</p></div>';
+    var cat = '';
+    m.items.forEach(function (it) {
+      if (it.category !== cat) { cat = it.category; h += '<h3 style="margin:18px 0 4px;font-size:22px;color:var(--aqua);text-transform:uppercase">' + esc(cat) + '</h3>'; }
+      h += '<div class="bk" style="--rc:' + (it.available ? 'var(--green)' : 'var(--red)') + ';cursor:default;align-items:center' + (it.active ? '' : ';opacity:.5') + '"><span class="m"><b>' + esc(it.name) + '</b>' + (it.active ? '' : ' <span class="chip c-Completed">hidden</span>') + '<br><span class="s">' + peso(it.price) + (it.note ? ' · ' + esc(it.note) : '') + '</span></span>' +
+        (m.canStock ? '<button class="btn ' + (it.available ? 'g' : 'red') + '" style="min-width:150px" data-stock="' + esc(it.id) + '" data-av="' + (it.available ? 0 : 1) + '" aria-label="' + esc(it.name) + ' is ' + (it.available ? 'in stock. Tap to mark sold out' : 'sold out. Tap to mark in stock') + '">' + (it.available ? '✅ In stock' : '⛔ Sold out') + '</button>' : chip(it.available ? 'In stock' : 'Sold out')) +
+        (m.canEdit ? '<button class="btn ghost" style="min-width:60px" data-medit="' + esc(it.id) + '" aria-label="Edit ' + esc(it.name) + '">✏️</button>' : '') + '</div>';
+    });
+    var main = $('#main'); main.innerHTML = h;
+    main.onclick = function (e) {
+      var s = e.target.closest('[data-stock]'), ed = e.target.closest('[data-medit]'), ad = e.target.closest('[data-madd]');
+      if (s) { var it = m.items.filter(function (x) { return x.id === s.dataset.stock; })[0], on = s.dataset.av === '1';
+        if (!on && !confirm('Mark ' + it.name + ' as SOLD OUT? Customers won\'t be able to pre-order it.')) return;
+        busy(s); api('ktvMenuStock', it.id, on).then(function (r) { MN = r; drawMenuStaff(); toast(it.name + (on ? ' is back in stock' : ' marked sold out')); }).catch(function (x) { alert(x.message); drawMenuStaff(); }); }
+      else if (ed) menuEdit(m.items.filter(function (x) { return x.id === ed.dataset.medit; })[0]);
+      else if (ad) menuEdit(null);
+    };
+  }
+  function menuEdit(it) {
+    var cs = []; (MN.items || []).forEach(function (x) { if (cs.indexOf(x.category) < 0) cs.push(x.category); });
+    modal('<h2>' + (it ? 'Edit item' : 'Add menu item') + '</h2><form id="mf"><label for="mC">Category *</label><input id="mC" list="mCl" maxlength="40" value="' + esc(it ? it.category : '') + '" placeholder="e.g. Pulutan, Drinks, Platters"><datalist id="mCl">' + cs.map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>' +
+      '<label for="mN">Item name *</label><input id="mN" maxlength="60" value="' + esc(it ? it.name : '') + '">' +
+      '<div class="row"><div><label for="mP">Price (₱) *</label><input id="mP" inputmode="decimal" value="' + (it ? it.price : '') + '"></div><div><label for="mS">Sort no.</label><input id="mS" inputmode="numeric" value="' + (it && it.sort !== 999 ? it.sort : '') + '"></div></div>' +
+      '<label for="mNo">Short note</label><input id="mNo" maxlength="80" value="' + esc(it ? it.note : '') + '" placeholder="e.g. Good for 4, spicy">' +
+      '<label for="mPh">Photo link (https://…)</label><input id="mPh" value="' + esc(it ? it.photo : '') + '">' +
+      (it ? '<label class="chk"><input type="checkbox" id="mH"' + (it.active ? '' : ' checked') + '> Hide this item from the menu</label>' : '') +
+      '<div id="dErr" class="err" hidden></div><button class="btn g full" style="margin-top:12px">Save</button></form>');
+    $('#mf').onsubmit = function (e) {
+      e.preventDefault(); var b = e.target.querySelector('button.g'); busy(b);
+      api('ktvMenuSave', { id: it ? it.id : '', category: $('#mC').value, name: $('#mN').value, price: $('#mP').value, sort: $('#mS').value, note: $('#mNo').value, photo: $('#mPh').value, active: !($('#mH') && $('#mH').checked) })
+        .then(function (r) { MN = r; closeM(); drawMenuStaff(); toast('Menu saved'); }).catch(function (x) { b.disabled = false; b.innerHTML = 'Save'; fail(x); });
+    };
+  }
+
   /* ---------- booking detail ---------- */
   function openB(resNo, b) {
     if (b) return detail(b);
@@ -251,6 +297,7 @@ video.scan{width:100%;max-height:60vh;border-radius:14px;background:#000}
       (b.sessStart ? '<dt>Session</dt><dd><b style="color:var(--green)">' + fTime(b.sessStart) + ' – ' + fTime(b.sessEnd) + '</b></dd>' : '') +
       '<dt>Guests</dt><dd>' + b.pax + '</dd><dt>Rate</dt><dd>' + (b.rate === 'Package' ? 'Consumable package (' + b.hours + ' hrs) · ' + peso(b.base) : b.hours + ' hr × ' + peso(r.hourly) + ' = ' + peso(b.base)) + '</dd>' +
       '<dt>Estimate</dt><dd>' + peso(b.est) + ' incl. SC</dd>' + (b.occasion ? '<dt>Occasion</dt><dd>🎉 ' + esc(b.occasion) + '</dd>' : '') + (b.requests ? '<dt>Requests</dt><dd>' + esc(b.requests) + '</dd>' : '') +
+      (b.preorder && b.preorder.length ? '<dt>Pre-order</dt><dd>' + b.preorder.map(function (i) { return i.qty + ' × ' + esc(i.name) + ' (' + peso(i.price * i.qty) + ')'; }).join('<br>') + '<br><b>' + peso(b.preorderTotal) + '</b> · punch at the cashier' + (b.preorderFlag ? '<div class="warn">⚠️ ' + esc(b.preorderFlag) + ' — call the guest to swap.</div>' : '') + '</dd>' : '') +
       '<dt>Source</dt><dd>' + esc(b.source) + (b.createdBy ? ' · by ' + esc(b.createdBy) : '') + '</dd>' +
       (b.checkInAt ? '<dt>Checked in</dt><dd>' + fTime(b.checkInAt) + ' · ' + esc(b.checkInBy) + '</dd>' : '') +
       (b.receiptNo ? '<dt>Receipt</dt><dd>' + esc(b.receiptNo) + ' · ' + peso(b.receiptTotal) + ' · ' + esc(b.receiptCheck) + (/^https:\/\//.test(b.receiptFile || '') ? ' · <a href="' + esc(b.receiptFile) + '" target="_blank" rel="noopener">photo</a>' : '') + '</dd>' : '') +

@@ -67,6 +67,17 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible,.da
 .room .pr{color:var(--mute);font-size:15px}
 .room:has(input:checked){box-shadow:0 0 0 3px var(--rc),0 0 22px var(--rc);background:#1a1026}
 .room:has(input:checked)::after{content:"✓";position:absolute;right:12px;top:10px;font:800 22px var(--font-h);color:var(--rc)}
+/* pre-order menu */
+.mi{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.mi .mp{flex:0 0 64px;height:56px;border-radius:10px;background:#20142d;overflow:hidden;display:grid;place-items:center;color:var(--dim)}
+.mi .mp img{width:100%;height:100%;object-fit:cover}
+.mi .mn{flex:1}.mi .mn b{display:block}.mi .mn small{color:var(--mute)}
+.mi.out{opacity:.45}.mi.out .mn b::after{content:" · Sold out";color:var(--red);font-weight:700}
+.qty{display:flex;align-items:center;gap:6px}.qty button{width:44px;height:44px;border-radius:50%;border:2px solid var(--pink);background:transparent;color:var(--text);font:800 22px var(--font-h);cursor:pointer}
+.qty button:disabled{opacity:.3;cursor:not-allowed}.qty output{min-width:24px;text-align:center;font:800 20px var(--font-h)}
+.cat{flex:0 0 auto!important;min-height:40px;padding:4px 14px;border-radius:999px;border:2px solid #4a3a5c;background:transparent;color:var(--text);font:700 15px var(--font-h);text-transform:uppercase;cursor:pointer}
+.cat[aria-pressed="true"]{background:var(--aqua);border-color:var(--aqua);color:#06232a}
+.bar{height:12px;border-radius:99px;background:#2a1d3a;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--green);box-shadow:var(--glow-g)}
 /* summary + notices */
 .sum{font-size:18px}.sum .tot{font:800 28px var(--font-h);color:var(--green);text-shadow:var(--glow-g)}
 .sum dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:6px 0}.sum dt{color:var(--dim)}.sum dd{margin:0;font-weight:600}

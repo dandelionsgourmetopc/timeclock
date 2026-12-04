@@ -72,6 +72,18 @@
       <textarea id="fReq" maxlength="400" placeholder="e.g. celebrant's name, bringing a cake, decorations"></textarea>
     </section>
 
+    <section class="card" aria-labelledby="sPre" id="preBox">
+      <div class="sec"><b>🍽</b><h2 id="sPre">Pre-order food &amp; drinks</h2></div>
+      <div id="preSoon" class="ex" style="text-align:center;padding:16px"><b style="font:800 24px var(--font-h);color:var(--yellow);text-transform:uppercase">Menu coming soon</b><br>Pre-ordering will open here soon. For now, you can order at the cashier when you arrive.</div>
+      <div id="preOn" hidden>
+        <p class="hint">Optional. Your pre-order is prepared for your arrival; you pay at the cashier when you arrive (cashless). Pre-orders close <span id="preCut">2 hours</span> before arrival. Sold-out items can't be added.</p>
+        <div id="preCats" class="row" style="gap:6px;margin:8px 0"></div>
+        <div id="preItems"></div>
+        <div id="preSum" class="ex" hidden></div>
+        <div id="preErr" class="err" role="alert" hidden></div>
+      </div>
+    </section>
+
     <section class="card neon-g sum" aria-labelledby="s4" aria-live="polite">
       <div class="sec"><b>4</b><h2 id="s4">Your booking</h2></div>
       <div id="sum"><p class="hint">Fill in the details above to see your booking summary.</p></div>
@@ -144,7 +156,7 @@
 <script src="ktv-common.js"></script>
 <script>
 (function () {
-  var CFG = null, AV = null, SEL = { date: '', room: '' }, T = null, busyAv = 0;
+  var CFG = null, AV = null, SEL = { date: '', room: '' }, T = null, busyAv = 0, MENU = null, CART = {}, MCAT = '';
   var fmtSlot = function (k, hm) { return fHM(hm); };
 
   function show(id) { ['loading', 'form', 'ticket'].forEach(function (x) { $('#' + x).hidden = x !== id; }); window.scrollTo(0, 0); }
@@ -158,6 +170,7 @@
     $('#maxD').textContent = c.days.length - 1;
     if (!c.online) { $('#paused').hidden = false; $('#submit').disabled = true; }
     drawCal(); drawRooms(); drawHours();
+    if (c.menuOn) { $('#preSoon').hidden = true; $('#preOn').hidden = false; $('#preCut').textContent = c.preCutoffMin >= 60 ? (c.preCutoffMin / 60) + ' hour' + (c.preCutoffMin > 60 ? 's' : '') : c.preCutoffMin + ' minutes'; loadMenu(); }
     var last = null; try { last = JSON.parse(localStorage.getItem('fktv_last') || 'null'); } catch (e) {}
     var p = new URLSearchParams(location.search);
     if (p.get('find')) { $('#findBox').open = true; }
@@ -239,9 +252,51 @@
     summary();
   }
 
+  /* ---------- pre-order menu ---------- */
+  function loadMenu() {
+    return ktvCall('ktvMenuPublic').then(function (m) {
+      if (!m.on) { $('#preSoon').hidden = false; $('#preOn').hidden = true; MENU = null; CART = {}; summary(); return; }
+      MENU = m.items;
+      Object.keys(CART).forEach(function (id) { var it = MENU.filter(function (x) { return x.id === id; })[0]; if (!it || !it.available) delete CART[id]; });
+      drawMenu();
+    }).catch(function (e) { msg($('#preErr'), e.message); });
+  }
+  function cats() { var c = []; (MENU || []).forEach(function (m) { if (c.indexOf(m.category) < 0) c.push(m.category); }); return c; }
+  function drawMenu() {
+    if (!MENU) return;
+    var cs = cats(); if (!MCAT || cs.indexOf(MCAT) < 0) MCAT = cs[0] || '';
+    $('#preCats').innerHTML = cs.map(function (c) { return '<button type="button" class="cat" data-cat="' + esc(c) + '" aria-pressed="' + (c === MCAT) + '">' + esc(c) + '</button>'; }).join('');
+    var list = MENU.filter(function (m) { return m.category === MCAT; });
+    $('#preItems').innerHTML = list.length ? list.map(function (m) {
+      var q = CART[m.id] || 0;
+      return '<div class="mi' + (m.available ? '' : ' out') + '"><span class="mp">' + (m.photo ? '<img src="' + esc(m.photo) + '" alt="" loading="lazy">' : '🍽') + '</span>' +
+        '<span class="mn"><b>' + esc(m.name) + '</b><small>' + peso(m.price) + (m.note ? ' · ' + esc(m.note) : '') + '</small></span>' +
+        '<span class="qty"><button type="button" data-q="-1" data-id="' + esc(m.id) + '" aria-label="Remove one ' + esc(m.name) + '"' + (q ? '' : ' disabled') + '>−</button><output aria-live="polite">' + q + '</output>' +
+        '<button type="button" data-q="1" data-id="' + esc(m.id) + '" aria-label="Add one ' + esc(m.name) + '"' + (m.available ? '' : ' disabled') + '>+</button></span></div>';
+    }).join('') : '<p class="hint">No items in this category yet.</p>';
+    cartSum();
+  }
+  function cartItems() { return Object.keys(CART).filter(function (id) { return CART[id] > 0; }).map(function (id) { var m = (MENU || []).filter(function (x) { return x.id === id; })[0]; return m ? { id: id, name: m.name, price: m.price, qty: CART[id] } : null; }).filter(Boolean); }
+  function cartTotal() { return cartItems().reduce(function (s, i) { return s + i.price * i.qty; }, 0); }
+  function cartSum() {
+    var it = cartItems(), tot = cartTotal(), box = $('#preSum'), r = room(), pk = $('#fRate').value === 'Package' && r ? r.package : 0;
+    box.hidden = !it.length && !pk;
+    box.innerHTML = (it.length ? '<b>Your pre-order</b><br>' + it.map(function (i) { return i.qty + ' × ' + esc(i.name) + ' — ' + peso(i.price * i.qty); }).join('<br>') + '<br><b>Pre-order total: ' + peso(tot) + '</b>' : '<b>No items yet</b>') +
+      (pk ? '<div class="bar" role="img" aria-label="' + Math.min(100, Math.round(tot / pk * 100)) + '% of package"><i style="width:' + Math.min(100, tot / pk * 100) + '%"></i></div>' +
+        (tot >= pk ? '✅ Your pre-order covers the ' + peso(pk) + ' package.' : peso(tot) + ' of ' + peso(pk) + ' package · ' + peso(pk - tot) + ' to go (you can also complete it at the counter, in one order).') : '');
+    summary(true);
+  }
+  $('#preCats').addEventListener('click', function (e) { var b = e.target.closest('[data-cat]'); if (b) { MCAT = b.dataset.cat; drawMenu(); } });
+  $('#preItems').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-q]'); if (!b || b.disabled) return;
+    var id = b.dataset.id; CART[id] = Math.max(0, Math.min(50, (CART[id] || 0) + (+b.dataset.q))); if (!CART[id]) delete CART[id];
+    drawMenu(); var nb = $('#preItems [data-id="' + id + '"][data-q="' + b.dataset.q + '"]'); if (nb && !nb.disabled) nb.focus();
+  });
+
   /* ---------- summary ---------- */
   function room() { return CFG && CFG.rooms.filter(function (r) { return r.room === SEL.room; })[0]; }
-  function summary() {
+  function summary(fromCart) {
+    if (!fromCart && MENU) { cartSum(); return; }
     var r = room(), rate = $('#fRate').value, d = dur(), hm = $('#fTime').value, box = $('#sum');
     if (!r || !rate || !d || !SEL.date || !hm) { box.innerHTML = '<p class="hint">Fill in the details above to see your booking summary.</p>'; return; }
     var s = msAt(SEL.date, hm), e = s + d * 36e5, base = rate === 'Package' ? r.package : r.hourly * d, sc = Math.round(base * CFG.scPct) / 100, tot = Math.round((base + sc) * 100) / 100;
@@ -249,7 +304,8 @@
       '<dt>Guests</dt><dd>' + (+$('#fPax').value || '—') + '</dd><dt>Rate</dt><dd>' + (rate === 'Package' ? 'Consumable package (' + d + ' hrs)' : d + ' hr × ' + peso(r.hourly)) + '</dd>' +
       '<dt>' + (rate === 'Package' ? 'Package price' : 'Room') + '</dt><dd>' + peso(base) + '</dd><dt>+ ' + CFG.scPct + '% service charge</dt><dd>' + peso(sc) + '</dd></dl>' +
       '<div>Estimated ' + (rate === 'Package' ? 'total' : 'room total') + ': <span class="tot">' + peso(tot) + '</span></div>' +
-      '<p class="hint">' + (rate === 'Package' ? 'Your final bill may be higher if your orders go over the package price.' : 'Food and drinks are billed separately.') + '</p>';
+      '<p class="hint">' + (rate === 'Package' ? 'Your final bill may be higher if your orders go over the package price.' : 'Food and drinks are billed separately.') + '</p>' +
+      (MENU && cartItems().length ? '<p>🍽 Pre-order: <b>' + peso(cartTotal()) + '</b> <span class="hint">(' + cartItems().length + ' item' + (cartItems().length > 1 ? 's' : '') + ' · paid at the cashier on arrival' + (rate === 'Package' ? ', counts toward your package' : '') + ')</span></p>' : '');
   }
 
   ['#fRate', '#fHours'].forEach(function (s) { $(s).addEventListener('change', function () { $('#hoursBox').hidden = $('#fRate').value !== 'Hourly'; drawTimes(); }); });
@@ -261,7 +317,8 @@
     ev.preventDefault();
     var err = $('#formErr'); msg(err, ''); msg($('#slotErr'), '');
     var f = { name: $('#fName').value.trim(), mobile: $('#fMobile').value.trim(), date: SEL.date, pax: +$('#fPax').value || 0, room: SEL.room, rate: $('#fRate').value,
-      hours: +$('#fHours').value || 0, start: $('#fTime').value, occasion: $('#fOcc').value, requests: $('#fReq').value.trim(), agree: $('#fAgree').checked, privacy: $('#fPriv').checked };
+      hours: +$('#fHours').value || 0, start: $('#fTime').value, occasion: $('#fOcc').value, requests: $('#fReq').value.trim(), agree: $('#fAgree').checked, privacy: $('#fPriv').checked,
+      items: MENU ? cartItems().map(function (i) { return { id: i.id, qty: i.qty }; }) : [] };
     var miss = !f.name ? ['#fName', 'Please enter your full name.'] : !/^(\+?63|0)?9\d{9}$/.test(f.mobile.replace(/[\s-]/g, '')) ? ['#fMobile', 'Please enter a valid mobile number (09XX XXX XXXX).'] :
       !f.date ? ['#cal', 'Please choose a date.'] : !f.pax ? ['#fPax', 'Please enter the number of guests.'] : !f.room ? ['#rooms', 'Please choose a room.'] :
       !f.rate ? ['#fRate', 'Please choose Hourly or Consumable package.'] : (f.rate === 'Hourly' && !f.hours) ? ['#fHours', 'Please choose the number of hours.'] :
@@ -274,6 +331,7 @@
     }).catch(function (e) {
       var m = String(e.message || e);
       if (m.indexOf('SLOT_TAKEN|') === 0) { msg($('#slotErr'), '❌ ' + m.slice(11)); loadAv(); $('#fTime').scrollIntoView({ block: 'center' }); }
+      else if (m.indexOf('SOLD_OUT|') === 0) { msg($('#preErr'), '❌ ' + m.slice(9)); loadMenu(); $('#preBox').scrollIntoView({ block: 'start' }); }
       else msg(err, m);
     }).then(function () { b.disabled = false; b.textContent = '🎤 Reserve my room'; });
   });
@@ -288,7 +346,8 @@
     if (active) drawQR($('#tQr'), ticketUrl(t.resNo, token), 8);
     $('#tDl').innerHTML = '<dt>Name</dt><dd>' + esc(t.name) + '</dd><dt>Room</dt><dd>' + esc(r.name + (r.type ? ' · ' + r.type + ' Room' : '')) + '</dd><dt>Date</dt><dd>' + esc(fDay(t.date)) + '</dd>' +
       '<dt>Time</dt><dd>' + fTime(t.startMs) + ' – ' + fTime(t.endMs) + '</dd><dt>Guests</dt><dd>' + t.pax + '</dd><dt>Rate</dt><dd>' + (t.rate === 'Package' ? 'Consumable package (' + t.hours + ' hrs)' : t.hours + ' hr hourly') + '</dd>' +
-      '<dt>Estimated</dt><dd>' + peso(t.est) + ' <span class="hint">incl. ' + CFG.scPct + '% SC</span></dd>' + (t.occasion ? '<dt>Occasion</dt><dd>' + esc(t.occasion) + '</dd>' : '');
+      '<dt>Estimated</dt><dd>' + peso(t.est) + ' <span class="hint">incl. ' + CFG.scPct + '% SC</span></dd>' + (t.occasion ? '<dt>Occasion</dt><dd>' + esc(t.occasion) + '</dd>' : '') +
+      (t.preorder && t.preorder.length ? '<dt>Pre-order</dt><dd>' + t.preorder.map(function (i) { return i.qty + ' × ' + esc(i.name); }).join('<br>') + '<br><b>' + peso(t.preorderTotal) + '</b> <span class="hint">pay at the cashier</span></dd>' : '');
     var st = $('#tStatus');
     st.innerHTML = t.status === 'Booked' || t.status === 'Late' ? '' : '<div class="' + (t.status === 'Cancelled' || t.status === 'Voided' ? 'err' : 'ok') + '">Status: ' + esc(t.status) + '</div>';
     $('#tTip').hidden = !active; $('#tDown').hidden = !active; $('#tGcal').hidden = !active; $('#tIcs').hidden = !active;
