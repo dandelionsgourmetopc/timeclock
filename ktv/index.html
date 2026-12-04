@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reserve a Room · Fajardos Family KTV</title>
+<meta name="description" content="Reserve your KTV room at Fajardos Family KTV. No reservation fee.">
+<meta name="theme-color" content="#0c0712">
+<link rel="icon" href="fajardos-logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ktv.css">
+</head>
+<body>
+<main class="wrap" id="app">
+  <img class="logo" src="fajardos-logo.jpg" alt="Fajardos Family KTV — Just Sing or Celebrate!" width="1200" height="579">
+  <div id="loading" class="card" role="status"><span class="spin"></span> Loading reservations…</div>
+
+  <!-- ================= FORM ================= -->
+  <form id="form" hidden novalidate>
+    <h1 class="neon">Reserve a Room</h1>
+    <p class="sub">No reservation fee · Pay upon arrival · Cashless only</p>
+    <div id="paused" class="warn" hidden>Online reservations are paused right now. Please message us on Facebook.</div>
+
+    <section class="card" aria-labelledby="s1">
+      <div class="sec"><b>1</b><h2 id="s1">Your details</h2></div>
+      <label for="fName">Full name <span class="req">*</span></label>
+      <input id="fName" autocomplete="name" maxlength="60" required>
+      <label for="fMobile">Mobile number <span class="req">*</span></label>
+      <input id="fMobile" type="tel" inputmode="numeric" autocomplete="tel" placeholder="09XX XXX XXXX" maxlength="16" required>
+    </section>
+
+    <section class="card" aria-labelledby="s2">
+      <div class="sec"><b>2</b><h2 id="s2">Reservation details</h2></div>
+      <label id="calLbl">Date of reservation <span class="req">*</span></label>
+      <div class="cal" id="cal" role="group" aria-labelledby="calLbl"></div>
+      <p class="hint" id="calHint">Greyed-out days are closed (we're closed on Mondays). You can book up to <span id="maxD">20</span> days ahead.</p>
+
+      <label for="fPax">Number of guests <span class="req">*</span></label>
+      <input id="fPax" type="number" inputmode="numeric" min="1" max="25" placeholder="e.g. 6" required>
+
+      <label id="roomLbl">Room <span class="req">*</span></label>
+      <div class="rooms" id="rooms" role="radiogroup" aria-labelledby="roomLbl"></div>
+      <p class="hint" id="roomHint"></p>
+
+      <label for="fRate">Rate option <span class="req">*</span></label>
+      <select id="fRate" required>
+        <option value="">Choose…</option>
+        <option value="Hourly">Hourly rate</option>
+        <option value="Package">Consumable package</option>
+      </select>
+
+      <div id="hoursBox" hidden>
+        <label for="fHours">Number of hours <span class="req">*</span></label>
+        <select id="fHours"></select>
+      </div>
+
+      <label for="fTime">Arrival time <span class="req">*</span></label>
+      <select id="fTime" required disabled><option value="">Choose a date, room and rate first</option></select>
+      <p class="hint">Times marked “Taken” are already reserved for this room.</p>
+      <div id="slotErr" class="err" role="alert" hidden></div>
+    </section>
+
+    <section class="card" aria-labelledby="s3">
+      <div class="sec"><b>3</b><h2 id="s3">Extra details</h2></div>
+      <label for="fOcc">Occasion <span class="hint">(optional)</span></label>
+      <select id="fOcc">
+        <option value="">Choose…</option><option>Birthday</option><option>Anniversary</option><option>Company event / Team building</option>
+        <option>Family gathering</option><option>Just sing</option><option>Other</option>
+      </select>
+      <label for="fReq">Special requests <span class="hint">(optional)</span></label>
+      <textarea id="fReq" maxlength="400" placeholder="e.g. celebrant's name, bringing a cake, decorations"></textarea>
+    </section>
+
+    <section class="card neon-g sum" aria-labelledby="s4" aria-live="polite">
+      <div class="sec"><b>4</b><h2 id="s4">Your booking</h2></div>
+      <div id="sum"><p class="hint">Fill in the details above to see your booking summary.</p></div>
+    </section>
+
+    <section class="card neon-y notice" aria-labelledby="nb">
+      <h3 id="nb">About your bill</h3>
+      <ul>
+        <li><b>No reservation fee.</b> Your booking is free to make.</li>
+        <li><b>Pay as you order, cashless only.</b> Upon arrival, place and pay for your order at the cashier. Your KTV time starts once your order is punched and paid. We accept QR payment (GCash / Maya / QR Ph) and debit/credit cards. <b>Cash is not accepted.</b></li>
+        <li><b>Consumable package:</b> the package price is <b>fully consumable</b>. You use the whole amount on food and drinks, and it comes with <span class="pkgH">4</span> hours of KTV room use. Packages must be <b>ordered in full in one order</b>. Re-orders are welcome and are paid separately.</li>
+        <li><b>Ordered more than the package?</b> You simply pay your actual total bill. Most groups order more, so it's normal for the final bill to be higher than the package price.</li>
+        <li><b>Ordered less?</b> The full package price still applies. Unused amounts are not refundable and can't be carried over.</li>
+      </ul>
+      <div class="ex"><b>Example (Family Room, ₱3,999 package):</b><br>Orders total ₱3,200 → you pay ₱3,999 + 5% service charge<br>Orders total ₱4,850 → you pay ₱4,850 + 5% service charge</div>
+      <ul><li>A <b><span class="scP">5</span>% service charge</b> is added to all bills, hourly and package.</li></ul>
+      <h3 style="margin-top:14px">Running late?</h3>
+      <ul>
+        <li>Please call or message us if you'll be late.</li>
+        <li>We hold your room for up to <b><span class="holdM">60</span> minutes</b> after your scheduled time. After that, your reservation is automatically cancelled.</li>
+        <li>If another group is booked after you, your session still <b>ends at your original scheduled time</b>.</li>
+        <li>If no one is booked after you, you can enjoy your <b>full time</b> from when your session starts.</li>
+        <li>The full package price or reserved hours apply even if you arrive late.</li>
+      </ul>
+    </section>
+
+    <section class="card neon-p">
+      <label class="chk"><input type="checkbox" id="fAgree"> <span>I have read and agree to the reservation policy: no reservation fee; my room is held for up to <span class="holdM">60</span> minutes after my scheduled time, after which my reservation is cancelled; packages are fully consumable and ordered in full in one order; if my orders go over, I pay my actual total; a <span class="scP">5</span>% service charge applies; payment is cashless upon arrival.</span></label>
+      <label class="chk"><input type="checkbox" id="fPriv"> <span>I agree to Fajardos Family KTV using my name and mobile number for this reservation only.</span></label>
+      <div id="formErr" class="err" role="alert" hidden></div>
+      <button class="btn p full" id="submit" type="submit">🎤 Reserve my room</button>
+    </section>
+
+    <details class="card" id="findBox">
+      <summary>Lost your QR or need to cancel?</summary>
+      <p class="hint">Enter your reservation number and the mobile number you used.</p>
+      <label for="qRes">Reservation number</label><input id="qRes" placeholder="e.g. FKTV-0012" autocapitalize="characters">
+      <label for="qMob">Mobile number</label><input id="qMob" type="tel" inputmode="numeric" placeholder="09XX XXX XXXX">
+      <div id="qErr" class="err" role="alert" hidden></div>
+      <div class="row" style="margin-top:12px"><button class="btn y" type="button" id="qFind">Show my reservation</button></div>
+    </details>
+  </form>
+
+  <!-- ================= TICKET ================= -->
+  <section id="ticket" class="card neon-g ticket" hidden aria-live="polite">
+    <h2>🎤 You're booked!</h2>
+    <div class="hint">Reservation no.</div>
+    <div class="resno" id="tRes"></div>
+    <div class="qrbox"><canvas id="tQr" width="240" height="240" role="img" aria-label="Booking QR code"></canvas></div>
+    <dl class="tdl" id="tDl"></dl>
+    <div id="tStatus"></div>
+    <p class="warn" id="tTip"><b>Screenshot this page or tap Download QR</b>, then show the QR code to our staff when you arrive. Please arrive on or before your scheduled time.</p>
+    <div class="row">
+      <button class="btn g" type="button" id="tDown">⬇️ Download QR</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <a class="btn y" id="tGcal" target="_blank" rel="noopener">📅 Google Calendar</a>
+      <button class="btn ghost" type="button" id="tIcs">📅 Other calendar</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn red" type="button" id="tCancel">Cancel reservation</button>
+      <button class="btn ghost" type="button" id="tNew">Book another</button>
+    </div>
+    <p class="hint" style="margin-top:14px">Payment upon arrival · cashless only (QR, debit/credit card) · 5% service charge · See you, and just sing or celebrate! 🎶</p>
+  </section>
+
+  <p class="foot">Fajardos Family KTV · Just Sing or Celebrate!</p>
+</main>
+<script src="qr.js"></script>
+<script src="ktv-common.js"></script>
+<script>
+(function () {
+  var CFG = null, AV = null, SEL = { date: '', room: '' }, T = null, busyAv = 0;
+  var fmtSlot = function (k, hm) { return fHM(hm); };
+
+  function show(id) { ['loading', 'form', 'ticket'].forEach(function (x) { $('#' + x).hidden = x !== id; }); window.scrollTo(0, 0); }
+  function msg(el, text) { el.textContent = text || ''; el.hidden = !text; }
+
+  ktvCall('ktvPublicConfig').then(function (c) {
+    CFG = c;
+    $$('.pkgH').forEach(function (e) { e.textContent = c.pkgHours; });
+    $$('.scP').forEach(function (e) { e.textContent = c.scPct; });
+    $$('.holdM').forEach(function (e) { e.textContent = c.holdMin; });
+    $('#maxD').textContent = c.days.length - 1;
+    if (!c.online) { $('#paused').hidden = false; $('#submit').disabled = true; }
+    drawCal(); drawRooms(); drawHours();
+    var last = null; try { last = JSON.parse(localStorage.getItem('fktv_last') || 'null'); } catch (e) {}
+    var p = new URLSearchParams(location.search);
+    if (p.get('find')) { $('#findBox').open = true; }
+    show('form');
+    if (last && last.t && last.t.startMs > Date.now() - 6 * 36e5 && !p.get('new')) {
+      var w = document.createElement('div'); w.className = 'ok';
+      w.innerHTML = 'You have a reservation: <b>' + esc(last.t.resNo) + '</b> · ' + esc(fDayS(last.t.date)) + ' ' + esc(fTime(last.t.startMs)) + ' <button class="btn g" type="button" style="min-height:40px;margin-left:6px">Show QR</button>';
+      w.querySelector('button').onclick = function () { openTicket(last.t, last.token); };
+      $('#form').insertBefore(w, $('#form').children[2]);
+    }
+  }).catch(function (e) { $('#loading').innerHTML = '<div class="err">' + esc(e.message) + '</div><button class="btn p" onclick="location.reload()">Try again</button>'; });
+
+  /* ---------- calendar ---------- */
+  function drawCal() {
+    var cal = $('#cal'), h = '';
+    DOWS.forEach(function (d) { h += '<div class="dh" aria-hidden="true">' + d.slice(0, 2) + '</div>'; });
+    var first = new Date(CFG.days[0].date + 'T12:00:00Z').getUTCDay();
+    for (var i = 0; i < first; i++) h += '<span class="day blank" aria-hidden="true"></span>';
+    CFG.days.forEach(function (d) {
+      var dt = new Date(d.date + 'T12:00:00Z'), lab = fDay(d.date) + (d.closed ? ' — ' + d.closed : '');
+      h += '<button type="button" class="day" data-d="' + d.date + '" aria-pressed="false" aria-label="' + esc(lab) + '"' + (d.closed ? ' disabled title="' + esc(d.closed) + '"' : '') + '><small>' + MONS[dt.getUTCMonth()] + '</small><b>' + dt.getUTCDate() + '</b></button>';
+    });
+    cal.innerHTML = h;
+    cal.onclick = function (ev) {
+      var b = ev.target.closest('.day'); if (!b || b.disabled || !b.dataset.d) return;
+      $$('.day', cal).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      SEL.date = b.dataset.d; loadAv();
+    };
+  }
+  function loadAv() {
+    AV = null; drawTimes();
+    if (!SEL.date) return;
+    var my = ++busyAv;
+    ktvCall('ktvAvailability', SEL.date).then(function (a) { if (my !== busyAv) return; AV = a; drawTimes(); }).catch(function (e) { msg($('#slotErr'), e.message); });
+  }
+
+  /* ---------- rooms ---------- */
+  function drawRooms() {
+    var pax = +$('#fPax').value || 0, box = $('#rooms'), list = CFG.rooms.filter(function (r) { return !pax || pax <= r.maxPax; });
+    if (SEL.room && !list.some(function (r) { return r.room === SEL.room; })) SEL.room = '';
+    $('#roomHint').textContent = pax > 25 ? 'For groups over 25, please message us on Facebook.' : !list.length ? 'No room fits this group. Please message us.' : pax ? 'Showing rooms that fit ' + pax + ' guest' + (pax > 1 ? 's' : '') + '.' : 'Enter the number of guests to see rooms that fit.';
+    box.innerHTML = list.map(function (r) {
+      var c = roomColorVar(r);
+      return '<label class="room" style="--rc:' + c + ';' + (r.room === '1' ? '--rbg:var(--r1bg)' : '') + '"><input type="radio" name="room" value="' + esc(r.room) + '"' + (r.room === SEL.room ? ' checked' : '') + '>' +
+        '<span class="ph">' + (r.photo && /^https:\/\//.test(r.photo) ? '<img src="' + esc(r.photo) + '" alt="">' : MIC_SVG) + '</span>' +
+        '<span><span class="nm">' + esc(r.name) + ' · ' + esc(r.type) + ' Room</span><br><span class="px">' + r.minPax + '–' + r.maxPax + ' pax</span><br>' +
+        '<span class="pr">' + peso(r.hourly) + '/hr · Package ' + peso(r.package) + ' (' + CFG.pkgHours + ' hrs)</span></span></label>';
+    }).join('');
+    box.onchange = function (ev) { if (ev.target.name === 'room') { SEL.room = ev.target.value; drawTimes(); } };
+    drawTimes();
+  }
+  function drawHours() {
+    var s = $('#fHours'), h = '<option value="">Choose…</option>';
+    for (var i = 1; i <= CFG.maxHours; i++) h += '<option value="' + i + '">' + i + ' hour' + (i > 1 ? 's' : '') + '</option>';
+    s.innerHTML = h;
+  }
+  function dur() { var r = $('#fRate').value; return r === 'Package' ? CFG.pkgHours : r === 'Hourly' ? (+$('#fHours').value || 0) : 0; }
+
+  /* ---------- arrival times ---------- */
+  function drawTimes() {
+    var sel = $('#fTime'), prev = sel.value, d = dur();
+    msg($('#slotErr'), '');
+    if (!SEL.date || !SEL.room || !d) { sel.disabled = true; sel.innerHTML = '<option value="">Choose a date, room and ' + (!$('#fRate').value ? 'rate' : 'hours') + ' first</option>'; summary(); return; }
+    if (!AV) { sel.disabled = true; sel.innerHTML = '<option value="">Checking available times…</option>'; summary(); return; }
+    if (AV.closed) { sel.disabled = true; sel.innerHTML = '<option value="">Closed on this day</option>'; summary(); return; }
+    var busy = AV.busy[SEL.room] || [], gap = CFG.gapMin * 6e4, lead = CFG.leadMin * 6e4, now = Date.now(), opts = [], free = 0;
+    var t = msAt(SEL.date, AV.open), last = msAt(SEL.date, AV.close);
+    for (; t <= last; t += CFG.slotMin * 6e4) {
+      var e = t + d * 36e5, hm = mnl(t).toISOString().slice(11, 16);
+      if (t < now + lead) continue;
+      if (e > AV.cutoff) continue;
+      var taken = busy.some(function (b) { return t < b[1] + gap && b[0] < e + gap; });
+      if (!taken) free++;
+      opts.push('<option value="' + hm + '"' + (taken ? ' disabled' : '') + (hm === prev && !taken ? ' selected' : '') + '>' + fTime(t) + ' – ' + fTime(e) + (taken ? '  · Taken' : '') + '</option>');
+    }
+    sel.disabled = !opts.length;
+    sel.innerHTML = opts.length ? '<option value="">Choose…</option>' + opts.join('') : '<option value="">No times left on this day</option>';
+    if (opts.length && !free) msg($('#slotErr'), 'All times are taken for this room on ' + fDayS(SEL.date) + '. Please try another room or date.');
+    summary();
+  }
+
+  /* ---------- summary ---------- */
+  function room() { return CFG && CFG.rooms.filter(function (r) { return r.room === SEL.room; })[0]; }
+  function summary() {
+    var r = room(), rate = $('#fRate').value, d = dur(), hm = $('#fTime').value, box = $('#sum');
+    if (!r || !rate || !d || !SEL.date || !hm) { box.innerHTML = '<p class="hint">Fill in the details above to see your booking summary.</p>'; return; }
+    var s = msAt(SEL.date, hm), e = s + d * 36e5, base = rate === 'Package' ? r.package : r.hourly * d, sc = Math.round(base * CFG.scPct) / 100, tot = Math.round((base + sc) * 100) / 100;
+    box.innerHTML = '<dl><dt>Room</dt><dd>' + esc(r.name + ' · ' + r.type + ' Room') + '</dd><dt>Date</dt><dd>' + esc(fDay(SEL.date)) + '</dd><dt>Time</dt><dd>' + fTime(s) + ' – ' + fTime(e) + '</dd>' +
+      '<dt>Guests</dt><dd>' + (+$('#fPax').value || '—') + '</dd><dt>Rate</dt><dd>' + (rate === 'Package' ? 'Consumable package (' + d + ' hrs)' : d + ' hr × ' + peso(r.hourly)) + '</dd>' +
+      '<dt>' + (rate === 'Package' ? 'Package price' : 'Room') + '</dt><dd>' + peso(base) + '</dd><dt>+ ' + CFG.scPct + '% service charge</dt><dd>' + peso(sc) + '</dd></dl>' +
+      '<div>Estimated ' + (rate === 'Package' ? 'total' : 'room total') + ': <span class="tot">' + peso(tot) + '</span></div>' +
+      '<p class="hint">' + (rate === 'Package' ? 'Your final bill may be higher if your orders go over the package price.' : 'Food and drinks are billed separately.') + '</p>';
+  }
+
+  ['#fRate', '#fHours'].forEach(function (s) { $(s).addEventListener('change', function () { $('#hoursBox').hidden = $('#fRate').value !== 'Hourly'; drawTimes(); }); });
+  $('#fTime').addEventListener('change', summary);
+  $('#fPax').addEventListener('input', function () { drawRooms(); });
+
+  /* ---------- submit ---------- */
+  $('#form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var err = $('#formErr'); msg(err, ''); msg($('#slotErr'), '');
+    var f = { name: $('#fName').value.trim(), mobile: $('#fMobile').value.trim(), date: SEL.date, pax: +$('#fPax').value || 0, room: SEL.room, rate: $('#fRate').value,
+      hours: +$('#fHours').value || 0, start: $('#fTime').value, occasion: $('#fOcc').value, requests: $('#fReq').value.trim(), agree: $('#fAgree').checked, privacy: $('#fPriv').checked };
+    var miss = !f.name ? ['#fName', 'Please enter your full name.'] : !/^(\+?63|0)?9\d{9}$/.test(f.mobile.replace(/[\s-]/g, '')) ? ['#fMobile', 'Please enter a valid mobile number (09XX XXX XXXX).'] :
+      !f.date ? ['#cal', 'Please choose a date.'] : !f.pax ? ['#fPax', 'Please enter the number of guests.'] : !f.room ? ['#rooms', 'Please choose a room.'] :
+      !f.rate ? ['#fRate', 'Please choose Hourly or Consumable package.'] : (f.rate === 'Hourly' && !f.hours) ? ['#fHours', 'Please choose the number of hours.'] :
+      !f.start ? ['#fTime', 'Please choose an arrival time.'] : !f.agree || !f.privacy ? ['#fAgree', 'Please tick both agreement boxes.'] : null;
+    if (miss) { msg(err, miss[1]); var el = $(miss[0]); el.scrollIntoView({ block: 'center' }); if (el.focus) el.focus(); return; }
+    var b = $('#submit'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Reserving…';
+    ktvCall('ktvBook', f).then(function (r) {
+      try { localStorage.setItem('fktv_last', JSON.stringify({ t: r.ticket, token: r.token })); } catch (e) {}
+      openTicket(r.ticket, r.token);
+    }).catch(function (e) {
+      var m = String(e.message || e);
+      if (m.indexOf('SLOT_TAKEN|') === 0) { msg($('#slotErr'), '❌ ' + m.slice(11)); loadAv(); $('#fTime').scrollIntoView({ block: 'center' }); }
+      else msg(err, m);
+    }).then(function () { b.disabled = false; b.textContent = '🎤 Reserve my room'; });
+  });
+
+  /* ---------- ticket ---------- */
+  function openTicket(t, token) {
+    T = { t: t, token: token };
+    var r = CFG.rooms.filter(function (x) { return x.room === t.room; })[0] || { name: 'Room ' + t.room, type: '' };
+    $('#tRes').textContent = t.resNo;
+    var active = !!token;
+    $('#tQr').parentNode.hidden = !active;
+    if (active) drawQR($('#tQr'), ticketUrl(t.resNo, token), 8);
+    $('#tDl').innerHTML = '<dt>Name</dt><dd>' + esc(t.name) + '</dd><dt>Room</dt><dd>' + esc(r.name + (r.type ? ' · ' + r.type + ' Room' : '')) + '</dd><dt>Date</dt><dd>' + esc(fDay(t.date)) + '</dd>' +
+      '<dt>Time</dt><dd>' + fTime(t.startMs) + ' – ' + fTime(t.endMs) + '</dd><dt>Guests</dt><dd>' + t.pax + '</dd><dt>Rate</dt><dd>' + (t.rate === 'Package' ? 'Consumable package (' + t.hours + ' hrs)' : t.hours + ' hr hourly') + '</dd>' +
+      '<dt>Estimated</dt><dd>' + peso(t.est) + ' <span class="hint">incl. ' + CFG.scPct + '% SC</span></dd>' + (t.occasion ? '<dt>Occasion</dt><dd>' + esc(t.occasion) + '</dd>' : '');
+    var st = $('#tStatus');
+    st.innerHTML = t.status === 'Booked' || t.status === 'Late' ? '' : '<div class="' + (t.status === 'Cancelled' || t.status === 'Voided' ? 'err' : 'ok') + '">Status: ' + esc(t.status) + '</div>';
+    $('#tTip').hidden = !active; $('#tDown').hidden = !active; $('#tGcal').hidden = !active; $('#tIcs').hidden = !active;
+    $('#tCancel').hidden = !(t.status === 'Booked' || t.status === 'Late');
+    var gs = mnl(t.startMs).toISOString().replace(/[-:]/g, '').slice(0, 15), ge = mnl(t.endMs).toISOString().replace(/[-:]/g, '').slice(0, 15);
+    $('#tGcal').href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('KTV · Fajardos Family KTV (' + t.resNo + ')') +
+      '&dates=' + gs + '/' + ge + '&ctz=Asia/Manila&details=' + encodeURIComponent(r.name + ' · ' + t.pax + ' pax\nReservation ' + t.resNo + '\nShow your QR on arrival. Arrive on time; rooms are held ' + CFG.holdMin + ' min.\n' + location.href.split('?')[0] + '?find=1');
+    show('ticket');
+  }
+  $('#tDown').onclick = function () {
+    var t = T.t, r = CFG.rooms.filter(function (x) { return x.room === t.room; })[0] || { name: 'Room ' + t.room, type: '' };
+    var W = 1080, H = 1560, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d'); g.fillStyle = '#0c0712'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#ff4fa3'; g.lineWidth = 8; g.shadowColor = '#ff4fa3'; g.shadowBlur = 24; g.strokeRect(30, 30, W - 60, H - 60); g.shadowBlur = 0;
+    var logo = $('.logo'), lw = 760, lh = Math.round(lw * logo.naturalHeight / logo.naturalWidth);
+    try { g.drawImage(logo, (W - lw) / 2, 70, lw, lh); } catch (e) {}
+    var y = 70 + lh + 70;
+    g.fillStyle = '#5dff8f'; g.textAlign = 'center'; g.font = '800 64px "Barlow Condensed", sans-serif'; g.fillText("YOU'RE BOOKED!", W / 2, y);
+    g.fillStyle = '#ffe14d'; g.font = '800 72px "Barlow Condensed", sans-serif'; g.fillText(t.resNo, W / 2, y + 86);
+    var q = drawQR(document.createElement('canvas'), ticketUrl(t.resNo, T.token), 12), qs = 520;
+    g.fillStyle = '#fff'; g.fillRect((W - qs - 40) / 2, y + 130, qs + 40, qs + 40); g.imageSmoothingEnabled = false; g.drawImage(q, (W - qs) / 2, y + 150, qs, qs);
+    var ly = y + 130 + qs + 110; g.fillStyle = '#fff'; g.font = '600 40px Barlow, sans-serif';
+    [t.name, r.name + (r.type ? ' · ' + r.type + ' Room' : '') + ' · ' + t.pax + ' pax', fDay(t.date), fTime(t.startMs) + ' – ' + fTime(t.endMs)].forEach(function (s, i) { g.fillText(s, W / 2, ly + i * 54); });
+    g.fillStyle = '#cdbfdc'; g.font = '500 30px Barlow, sans-serif'; g.fillText('Show this QR to our staff on arrival · Cashless payment only', W / 2, H - 80);
+    c.toBlob(function (bl) { var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = t.resNo + ' Fajardos KTV.png'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }, 'image/png');
+  };
+  $('#tIcs').onclick = function () {
+    var t = T.t, f = function (ms) { return new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''); };
+    var ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Fajardos KTV//EN', 'BEGIN:VEVENT', 'UID:' + t.resNo + '@fajardosktv', 'DTSTAMP:' + f(Date.now()), 'DTSTART:' + f(t.startMs), 'DTEND:' + f(t.endMs),
+      'SUMMARY:KTV · Fajardos Family KTV (' + t.resNo + ')', 'DESCRIPTION:Show your QR on arrival. Rooms are held ' + CFG.holdMin + ' min.', 'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', 'DESCRIPTION:KTV reservation in 2 hours', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = t.resNo + '.ics'; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 1000);
+  };
+  $('#tCancel').onclick = function () {
+    var t = T.t, mob = (T.mobile || '').trim() || prompt('To cancel ' + t.resNo + ', enter the mobile number you used:');
+    if (!mob) return;
+    if (!confirm('Cancel reservation ' + t.resNo + ' on ' + fDayS(t.date) + ' at ' + fTime(t.startMs) + '? The room will be released.')) return;
+    ktvCall('ktvCustomerCancel', t.resNo, mob).then(function () {
+      t.status = 'Cancelled'; try { localStorage.removeItem('fktv_last'); } catch (e) {}
+      openTicket(t, ''); $('#tStatus').innerHTML = '<div class="ok">Your reservation was cancelled. Thank you for letting us know!</div>';
+    }).catch(function (e) { alert(e.message); });
+  };
+  $('#tNew').onclick = function () { location.href = location.pathname + '?new=1'; };
+  $('#qFind').onclick = function () {
+    var e = $('#qErr'); msg(e, '');
+    ktvCall('ktvFind', $('#qRes').value, $('#qMob').value).then(function (r) { T = null; openTicket(r.ticket, r.token); T.mobile = $('#qMob').value; })
+      .catch(function (x) { msg(e, x.message); });
+  };
+})();
+</script>
+</body>
+</html>
