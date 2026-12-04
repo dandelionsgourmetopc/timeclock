@@ -84,10 +84,10 @@ video.scan{width:100%;max-height:60vh;border-radius:14px;background:#000}
     root.innerHTML = '<main class="wrap"><img class="logo" src="fajardos-logo.jpg" alt="Fajardos Family KTV"><h1 class="neon">KTV Bookings</h1><p class="sub">Staff login · same Staff ID and PIN as the Time Clock</p>' +
       '<form class="card neon-p" id="lf"><label for="lid">Staff ID</label><input id="lid" autocomplete="username" autocapitalize="characters" placeholder="e.g. DG-012" required>' +
       '<label for="lpin">PIN</label><input id="lpin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" required>' +
-      '<div id="le" class="err" role="alert"' + (m ? '' : ' hidden') + '>' + esc(m || '') + '</div><button class="btn p full" style="margin-top:14px">Log in</button></form>' +
+      '<div id="le" class="' + (/^(Log in to open|Please log in)/.test(m || '') ? 'warn' : 'err') + '" role="alert"' + (m ? '' : ' hidden') + '>' + esc(m || '') + '</div><button class="btn p full" style="margin-top:14px">Log in</button></form>' +
       '<p class="foot">For DAS staff and managers only.</p></main>';
     $('#lf').onsubmit = function (ev) {
-      ev.preventDefault(); var e = $('#le'), b = ev.target.querySelector('button'); e.hidden = true; b.disabled = true; b.textContent = 'Checking…';
+      ev.preventDefault(); var e = $('#le'), b = ev.target.querySelector('button'); e.hidden = true; e.className = 'err'; b.disabled = true; b.textContent = 'Checking…';
       var id = $('#lid').value.trim().toUpperCase(); if (/^\d{1,4}$/.test(id)) id = 'DG-' + ('00' + id).slice(-3);
       ktvCall('login', id, $('#lpin').value).then(function (r) {
         if (r.must) throw new Error('Please change your PIN first in the Time Clock app, then come back.');

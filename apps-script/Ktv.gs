@@ -358,8 +358,8 @@ function ktvReceipt(token, resNo, dataUrl, receiptNo, total) {
   var file = ktvRcptFolder_().createFile(blob);
   file.setDescription(b0.resNo + ' · receipt ' + no + ' · ₱' + tot + ' · by ' + s.name);
   var text = ktvOcr_(blob), flat = text.replace(/(\d)[,\s](?=\d{3}(\D|$))/g, '$1').replace(/\s+/g, ' ');
-  var alnum = function (x) { return String(x).toUpperCase().replace(/[^A-Z0-9]/g, ''); };
-  var noOk = !!text && alnum(flat).indexOf(alnum(no).replace(/^0+/, '')) >= 0;
+  var core = String(no).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^0+(?=.)/, '');
+  var noOk = !!text && !!core && new RegExp('(^|[^0-9A-Z])0*' + core + '([^0-9A-Z]|$)').test(flat.toUpperCase().replace(/(\d)[\s-](?=\d)/g, '$1'));
   var totOk = !!text && (flat.indexOf(tot.toFixed(2)) >= 0 || (tot % 1 === 0 && new RegExp('(^|[^0-9.])' + tot + '(\\.00)?([^0-9]|$)').test(flat)));
   var check = noOk && totOk ? 'verified' : 'needs manager';
   var why = !text ? 'The photo could not be read.' : !noOk && !totOk ? 'Receipt number and total were not found on the photo.' : !noOk ? 'Receipt number was not found on the photo.' : 'Total was not found on the photo.';
