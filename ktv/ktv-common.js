@@ -33,4 +33,4 @@ function drawQR(canvas, text, px) {
   for (var r = 0; r < n; r++) for (var col = 0; col < n; col++) if (q.isDark(r, col)) c.fillRect((col + quiet) * px, (r + quiet) * px, px, px);
   return canvas;
 }
-function ticketUrl(resNo, token) { return KTV_BASE + 'staff.html?r=' + encodeURIComponent(resNo) + '&t=' + encodeURIComponent(token); }
+function ticketUrl(resNo, token) { return 'https://dandelionsgourmetopc.github.io/ktvstaff/?r=' + encodeURIComponent(resNo) + '&t=' + encodeURIComponent(token); }
