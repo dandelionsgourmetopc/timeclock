@@ -19,8 +19,35 @@ var API='https://script.google.com/macros/s/AKfycbymk5SVGx_7lthOnFsmhyfdXxzcSsZr
     var inj='<script>window.__GH={api:'+JSON.stringify(API)+',gurl:'+JSON.stringify(API)+'}<\/script><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#a8812f"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="viewport" content="width=device-width, initial-scale=1">';
     h=h.replace(/<head>/i,'<head>'+inj);document.open();document.write(h);document.close();
   }
-  function offline(){var h=null;try{h=localStorage.getItem('dg_app');}catch(e){}if(h)show(h);else document.getElementById('m').textContent='No internet. Please connect and try again.';}
-  var ctl=window.AbortController?new AbortController():null,t=setTimeout(function(){ctl&&ctl.abort();},20000);
-  fetch(API+'?raw=1',ctl?{signal:ctl.signal}:{}).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(h){clearTimeout(t);if(!/<head>/i.test(h)||!/__GH/.test(h))throw 0;try{localStorage.setItem('dg_app',h);}catch(e){}show(h);}).catch(offline);
+  function ok(h){return /<head>/i.test(h)&&/__GH/.test(h);}
+  function save(h){try{localStorage.setItem('dg_app',h);localStorage.setItem('dg_app_t',String(Date.now()));}catch(e){}}
+  function get(timeout){
+    var ctl=window.AbortController?new AbortController():null,t=timeout?setTimeout(function(){ctl&&ctl.abort();},timeout):0;
+    return fetch(API+'?raw=1',ctl?{signal:ctl.signal}:{}).then(function(r){clearTimeout(t);if(!r.ok)throw 0;return r.text();}).then(function(h){if(!ok(h))throw 0;return h;});
+  }
+  // "New version" bar, shown after a background check finds an update.
+  function bar(){
+    if(!document.body||document.getElementById('dg-upd'))return;
+    var b=document.createElement('button');b.id='dg-upd';b.type='button';b.setAttribute('aria-live','polite');
+    b.textContent='New version ready — tap to refresh';
+    b.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483647;padding:12px 18px;border:0;border-radius:999px;background:#a8812f;color:#fff;font:600 15px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;max-width:calc(100% - 32px)';
+    b.onfocus=function(){b.style.outline='3px solid #5a4220';b.style.outlineOffset='2px';};
+    b.onblur=function(){b.style.outline='none';};
+    b.onclick=function(){location.reload();};
+    document.body.appendChild(b);
+  }
+  var cached=null,age=Infinity;
+  try{cached=localStorage.getItem('dg_app');age=Date.now()-Number(localStorage.getItem('dg_app_t')||0);}catch(e){}
+  if(cached&&ok(cached)&&age<3*864e5){
+    // Fast path: open the saved copy right away, then check for an update in the background.
+    // The update is used on the next open, or right away if they tap the bar.
+    show(cached);
+    get(0).then(function(h){save(h);if(h!==cached)setTimeout(bar,0);}).catch(function(){});
+  }else{
+    // First open, or saved copy older than 3 days: wait for the latest version like before.
+    get(20000).then(function(h){save(h);show(h);}).catch(function(){
+      if(cached)show(cached);else document.getElementById('m').textContent='No internet. Please connect and try again.';
+    });
+  }
 })();
 </script></body></html>
