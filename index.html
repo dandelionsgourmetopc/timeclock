@@ -41,7 +41,8 @@ var API='https://script.google.com/macros/s/AKfycbymk5SVGx_7lthOnFsmhyfdXxzcSsZr
   if(cached&&ok(cached)&&age<3*864e5){
     // Fast path: open the saved copy right away, then check for an update in the background.
     // The update is used on the next open, or right away if they tap the bar.
-    show(cached);
+    // Wait until this page finishes loading, or the saved copy is added below the loading screen instead of replacing it.
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){show(cached);});else show(cached);
     get(0).then(function(h){save(h);if(h!==cached)setTimeout(bar,0);}).catch(function(){});
   }else{
     // First open, or saved copy older than 3 days: wait for the latest version like before.
