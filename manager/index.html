@@ -15,12 +15,15 @@ a.btn:focus{outline:3px solid #f3e3c0;outline-offset:3px}
 <body><main>
 <img src="icon-192.png" alt="Dandelions Time Clock Manager">
 <h1>Dandelions Time Clock: Manager</h1>
-<p id="m">Opening manager access…</p>
+<p id="m">Loading…</p>
 <a class="btn" id="go" href="https://script.google.com/macros/s/AKfycbymk5SVGx_7lthOnFsmhyfdXxzcSsZrX1Xc3vqf8aw-4Wx_P4ME5DC7ybSzCZs2YGko/exec">Open Manager Access</a>
 <p style="font-size:14px;margin-top:22px">Needs internet. If it doesn't open, open this in an Incognito tab or a Chrome profile signed in to one Google account only.</p>
 </main>
 <script>
-if(navigator.onLine){setTimeout(function(){location.href=document.getElementById('go').href;},600);}
-else{document.getElementById('m').textContent='No internet. Manager access needs a connection.';}
+var st=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+var m=document.getElementById('m');
+if(!navigator.onLine){m.textContent='No internet. Manager access needs a connection.';}
+else if(st){m.textContent='Opening manager access…';setTimeout(function(){location.href=document.getElementById('go').href;},600);}
+else{m.innerHTML='<b>Install this app first:</b> Chrome menu &#8942; &rarr; <b>Add to Home screen</b> (or <b>Install app</b>). On iPhone: Share &rarr; <b>Add to Home Screen</b>.<br><br>Then open <b>DG Manager</b> from your home screen. Or tap the button to open it now.';}
 </script>
 </body></html>
