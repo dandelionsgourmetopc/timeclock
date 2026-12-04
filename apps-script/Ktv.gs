@@ -33,6 +33,9 @@ var KTV_DEFAULTS = {
   KTV_CHAT_WEBHOOK: ['', 'KTV: Google Chat webhook for the "Fajardos KTV Alerts" space. Keep private.'],
   KTV_SECRET: ['', 'KTV: set automatically. Signs booking QR codes. Do not share.']
 };
+/** Functions the GitHub pages may call (added to the time clock's API_ALLOW list). */
+['ktvPublicConfig', 'ktvAvailability', 'ktvBook', 'ktvFind', 'ktvCustomerCancel', 'ktvMe', 'ktvList', 'ktvGet', 'ktvScan', 'ktvCheckIn', 'ktvReceipt', 'ktvApproveReceipt',
+  'ktvStart', 'ktvExtend', 'ktvEnd', 'ktvRequestCancel', 'ktvDecideCancel', 'ktvStaffBook', 'ktvClosedSave', 'ktvHistory'].forEach(function (f) { API_ALLOW[f] = 1; });
 var KTV_ACTIVE = { 'Booked': 1, 'Late': 1, 'Ordering': 1, 'In session': 1, 'Cancel pending': 1 };
 var KTV_DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -105,7 +108,17 @@ function ktvConflict_(st, room, s, e, except) {
   var gap = num_(st.KTV_GAP_MIN, 20) * 6e4;
   return ktvBusy_(room, except).filter(function (b) { return s < ktvEnd_(b) + gap && +b.startMs < e + gap; })[0] || null;
 }
-function ktvPeso_(n) { return '₱' + Number(n).toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+function ktvPeso_(n) {
+  n = Math.round(Number(n) * 100) / 100;
+  var s = n % 1 ? n.toFixed(2) : String(Math.round(n)), p = s.split('.');
+  return '₱' + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (p[1] ? '.' + p[1] : '');
+}
+/** Joins byte arrays (works for Java byte[] on the legacy runtime too). */
+function ktvCat_(parts) {
+  var out = [];
+  for (var i = 0; i < parts.length; i++) { var a = parts[i]; for (var j = 0; j < a.length; j++) out.push(a[j]); }
+  return out;
+}
 function ktvDayTxt_(k) { return Utilities.formatDate(new Date(at_(k, '12:00')), 'Asia/Manila', 'EEE, MMM d'); }
 function ktvT_(ms) { return Utilities.formatDate(new Date(+ms), 'Asia/Manila', 'h:mm a'); }
 function ktvLog_(resNo, by, action) { try { append_('KtvLog', { time: iso_(), resNo: resNo, by: by, action: action }); } catch (e) {} }
@@ -317,7 +330,7 @@ function ktvOcr_(blob) {
     var tk = ScriptApp.getOAuthToken(), bd = '-------ktv' + Date.now();
     var meta = JSON.stringify({ name: 'ktv-ocr-' + Date.now(), mimeType: 'application/vnd.google-apps.document' });
     var head = '--' + bd + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + meta + '\r\n--' + bd + '\r\nContent-Type: ' + blob.getContentType() + '\r\n\r\n';
-    var payload = Utilities.newBlob(head).getBytes().concat(blob.getBytes()).concat(Utilities.newBlob('\r\n--' + bd + '--').getBytes());
+    var payload = ktvCat_([Utilities.newBlob(head).getBytes(), blob.getBytes(), Utilities.newBlob('\r\n--' + bd + '--').getBytes()]);
     var r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&ocrLanguage=en', { method: 'post', contentType: 'multipart/related; boundary=' + bd,
       payload: payload, headers: { Authorization: 'Bearer ' + tk }, muteHttpExceptions: true });
     if (r.getResponseCode() >= 300) { Logger.log('OCR upload ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300)); return ''; }
