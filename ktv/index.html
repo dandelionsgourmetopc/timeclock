@@ -14,7 +14,8 @@
 <body>
 <main class="wrap" id="app">
   <img class="logo" src="fajardos-logo.jpg" alt="Fajardos Family KTV — Just Sing or Celebrate!" width="1200" height="579">
-  <div id="loading" class="card" role="status"><span class="spin"></span> Loading reservations…</div>
+  <div id="loading" class="kld sm" role="status" aria-live="polite"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="m">Loading open rooms…</span></div>
+  <script>setTimeout(function(){var m=document.querySelector('.dgs .m,.kld .m');if(m&&!/internet|error|try/i.test(m.textContent))m.textContent='Slow internet. Still loading…';},12000);</script>
 
   <!-- ================= FORM ================= -->
   <form id="form" hidden novalidate>
